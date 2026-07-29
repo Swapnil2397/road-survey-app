@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#20242b">
+<link rel="manifest" href="./manifest.json">
+<title>Road Safety Field Survey</title>
+<style>
+  :root{
+    --asphalt:#20242b;
+    --asphalt-2:#2b3038;
+    --amber:#FFB800;
+    --amber-dark:#8a5c00;
+    --danger:#e2483d;
+    --danger-bg:#fdeceb;
+    --safe:#1f8a5f;
+    --safe-bg:#e7f6ef;
+    --card:#ffffff;
+    --line:#e3e1da;
+    --text:#1c1f24;
+    --text-mute:#6b7280;
+    --pending:#c77d00;
+    --pending-bg:#fff4e0;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+    background:var(--asphalt);
+    color:var(--text);
+    min-height:100vh;
+  }
+  .app{max-width:480px;margin:0 auto;min-height:100vh;background:#f5f4f0;display:flex;flex-direction:column;}
+  header{
+    background:var(--asphalt);
+    color:#fff;
+    padding:16px 18px 14px;
+    position:sticky;top:0;z-index:20;
+  }
+  header .top-row{display:flex;justify-content:space-between;align-items:center;}
+  header h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.2px;}
+  header .sub{font-size:11px;color:#b7bcc4;margin-top:2px;letter-spacing:.4px;text-transform:uppercase;}
+  .net-badge{font-size:10px;padding:4px 8px;border-radius:20px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;}
+  .net-online{background:var(--safe-bg);color:var(--safe);}
+  .net-offline{background:var(--danger-bg);color:var(--danger);}
+  .lane{
+    display:flex;gap:4px;margin-top:12px;
+  }
+  .lane .dash{
+    height:4px;flex:1;border-radius:2px;background:#3a4048;
+  }
+  .lane .dash.done{background:var(--amber);}
+  .lane .dash.current{background:#fff;}
+  .step-label{font-size:11px;color:#9aa0a8;margin-top:8px;letter-spacing:.3px;}
+
+  nav.tabs{display:flex;background:var(--asphalt-2);position:sticky;top:0;z-index:19;}
+  nav.tabs button{
+    flex:1;padding:11px 4px;background:transparent;border:none;color:#9aa0a8;
+    font-size:12px;font-weight:700;letter-spacing:.3px;border-bottom:3px solid transparent;
+  }
+  nav.tabs button.active{color:#fff;border-bottom-color:var(--amber);}
+
+  main{flex:1;padding:16px;padding-bottom:100px;}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px;}
+  .section-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-mute);margin:0 0 12px;}
+
+  .field{margin-bottom:14px;}
+  .field:last-child{margin-bottom:0;}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--text);}
+  .field .hint{font-size:11px;color:var(--text-mute);margin-top:4px;}
+  select, input[type=text], input[type=number], textarea{
+    width:100%;padding:11px 12px;font-size:15px;border:1.5px solid var(--line);
+    border-radius:9px;background:#fff;color:var(--text);font-family:inherit;
+  }
+  select:focus, input:focus, textarea:focus{outline:none;border-color:var(--amber);}
+  textarea{resize:vertical;min-height:60px;}
+
+  .yn{display:flex;gap:8px;}
+  .yn button{
+    flex:1;padding:11px 0;border-radius:9px;border:1.5px solid var(--line);background:#fff;
+    font-size:14px;font-weight:700;color:var(--text-mute);
+  }
+  .yn button.sel-yes{background:var(--safe-bg);border-color:var(--safe);color:var(--safe);}
+  .yn button.sel-no{background:var(--danger-bg);border-color:var(--danger);color:var(--danger);}
+
+  .spot-toggle{display:flex;gap:8px;}
+  .spot-toggle button{
+    flex:1;padding:14px 0;border-radius:9px;border:2px solid var(--line);background:#fff;
+    font-size:14px;font-weight:700;color:var(--text-mute);
+  }
+  .spot-toggle button.sel-black{background:var(--danger-bg);border-color:var(--danger);color:var(--danger);}
+  .spot-toggle button.sel-nonblack{background:var(--safe-bg);border-color:var(--safe);color:var(--safe);}
+
+  .gps-row{display:flex;gap:8px;align-items:flex-end;}
+  .gps-row .field{flex:1;margin-bottom:0;}
+  .gps-btn{
+    padding:11px 14px;background:var(--asphalt);color:#fff;border:none;border-radius:9px;
+    font-size:13px;font-weight:700;white-space:nowrap;
+  }
+  .gps-status{font-size:11px;margin-top:6px;color:var(--text-mute);}
+  .gps-status.ok{color:var(--safe);}
+  .gps-status.err{color:var(--danger);}
+
+  footer{
+    position:fixed;bottom:0;left:0;right:0;
+    max-width:480px;margin:0 auto;background:#fff;border-top:1px solid var(--line);
+    padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+    display:flex;gap:10px;
+  }
+  footer button{
+    flex:1;padding:14px 0;border-radius:10px;border:none;font-size:15px;font-weight:700;
+  }
+  .btn-back{background:#eceae4;color:var(--text);}
+  .btn-next{background:var(--amber);color:#3a2600;}
+  .btn-save{background:var(--safe);color:#fff;}
+
+  .entry-item{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:12px 0;border-bottom:1px solid var(--line);
+  }
+  .entry-item:last-child{border-bottom:none;}
+  .entry-main{flex:1;}
+  .entry-id{font-size:14px;font-weight:700;}
+  .entry-meta{font-size:11px;color:var(--text-mute);margin-top:2px;}
+  .tag{font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;text-transform:uppercase;margin-right:6px;}
+  .tag-black{background:var(--danger-bg);color:var(--danger);}
+  .tag-nonblack{background:var(--safe-bg);color:var(--safe);}
+  .tag-synced{background:var(--safe-bg);color:var(--safe);}
+  .tag-pending{background:var(--pending-bg);color:var(--pending);}
+  .entry-actions button{
+    background:none;border:none;font-size:12px;font-weight:700;color:var(--text-mute);padding:6px;
+  }
+  .entry-actions button.danger-txt{color:var(--danger);}
+
+  .empty{text-align:center;padding:40px 20px;color:var(--text-mute);}
+  .empty .big{font-size:32px;margin-bottom:8px;}
+
+  .toolbar-row{display:flex;gap:8px;margin-bottom:14px;}
+  .toolbar-row button{
+    flex:1;padding:11px 0;border-radius:9px;border:1.5px solid var(--line);background:#fff;
+    font-size:13px;font-weight:700;color:var(--text);
+  }
+  .toolbar-row button.primary{background:var(--asphalt);color:#fff;border-color:var(--asphalt);}
+
+  .review-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0efe9;font-size:13px;}
+  .review-row .k{color:var(--text-mute);}
+  .review-row .v{font-weight:600;text-align:right;max-width:60%;}
+
+  .toast{
+    position:fixed;bottom:80px;left:50%;transform:translateX(-50%);
+    background:var(--asphalt);color:#fff;padding:10px 18px;border-radius:24px;font-size:13px;
+    font-weight:600;z-index:50;max-width:90%;text-align:center;
+  }
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="top-row">
+      <div>
+        <h1>Road Safety Field Survey</h1>
+        <div class="sub" id="headerSub">New entry</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="net-badge" id="netBadge">checking</div>
+        <button id="btnSettings" style="background:transparent;border:1px solid #454b54;color:#fff;border-radius:8px;padding:5px 9px;font-size:13px;">⚙</button>
+      </div>
+    </div>
+    <div class="lane" id="laneProgress"></div>
+    <div class="step-label" id="stepLabel"></div>
+  </header>
+
+  <nav class="tabs">
+    <button id="tabForm" class="active">New entry</button>
+    <button id="tabList">Saved (<span id="tabCount">0</span>)</button>
+  </nav>
+
+  <main id="main"></main>
+
+  <footer id="footer"></footer>
+
+  <div id="settingsOverlay" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;">
+    <div style="background:#fff;border-radius:14px;padding:20px;max-width:400px;width:100%;">
+      <div class="section-title" style="margin-bottom:10px;">Link a Google Sheet</div>
+      <div style="font-size:12px;color:var(--text-mute);margin-bottom:12px;line-height:1.5;">
+        Deploy the provided Apps Script as a Web App (Execute as: Me, Who has access: Anyone), then paste the Web App URL below. Every saved entry will be sent to that sheet automatically.
+      </div>
+      <label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Web App URL</label>
+      <input type="text" id="sheetUrlInput" placeholder="https://script.google.com/macros/s/.../exec" style="margin-bottom:14px;">
+      <div style="display:flex;gap:8px;">
+        <button id="btnSettingsCancel" style="flex:1;padding:11px 0;border-radius:9px;border:1.5px solid var(--line);background:#fff;font-weight:700;">Cancel</button>
+        <button id="btnSettingsSave" style="flex:1;padding:11px 0;border-radius:9px;border:none;background:var(--amber);color:#3a2600;font-weight:700;">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+
+var SEGMENTS = [1,2,3,5,6,7,10,11,14,15,16,17,18,19,20,24,25,26,27,28,29,31,33,34,35,36,37,38,39];
+
+var SECTIONS = [
+  {key:'site', title:'Site identification'},
+  {key:'geom', title:'Cross-section & geometry'},
+  {key:'align', title:'Alignment, speed & curves'},
+  {key:'pavement', title:'Pavement & traffic control'},
+  {key:'ped', title:'Pedestrian facilities'},
+  {key:'landuse', title:'Land use & volume'},
+  {key:'junction', title:'Junction & signal details'},
+  {key:'review', title:'Review & save'}
+];
+
+var FIELDS = [
+  {id:'segmentId', label:'Road segment ID', type:'select', options:SEGMENTS, section:'site', required:true},
+  {id:'spotType', label:'Spot type', type:'spottype', section:'site', required:true},
+  {id:'gps', label:'GPS coordinates', type:'gps', section:'site'},
+  {id:'surveyor', label:'Surveyor name', type:'text', section:'site'},
+  {id:'notes', label:'Additional notes', type:'textarea', section:'site'},
+
+  {id:'shoulderWidth', label:'Shoulder width (m)', type:'number', section:'geom'},
+  {id:'shoulderType', label:'Shoulder type', type:'select', options:['Paved','Earthen','Gravel (WBM)','Paver block','No shoulder'], section:'geom'},
+  {id:'medianWidth', label:'Median width (m)', type:'number', section:'geom'},
+  {id:'medianType', label:'Median type', type:'select', options:['Concrete','Guard Rail','Raised Kerb','Depressed','Flush (painted)','Cable barrier','Plastic drum/flexible','Grass/turfed','No median','Others'], section:'geom'},
+  {id:'laneWidth', label:'Lane width (m)', type:'number', section:'geom'},
+  {id:'noOfLanes', label:'No. of lanes', type:'select', options:['Single lane','Intermediate lane','2-lane undivided','4-lane divided','6-lane divided','Multilane'], section:'geom'},
+  {id:'majorRoadWidth', label:'Major road width (m)', type:'number', section:'geom'},
+  {id:'minorRoadWidth', label:'Minor road width (m)', type:'number', section:'geom'},
+  {id:'medianWidthMajor', label:'Median width on major road (m)', type:'number', section:'geom'},
+
+  {id:'speed85', label:'Speed 85th (kmph)', type:'number', section:'align'},
+  {id:'roadChar', label:'Road characteristics', type:'select', options:['Straight','Horizontal Curve','Vertical Curve','Straight & Level'], section:'align'},
+  {id:'terrain', label:'Terrain type', type:'select', options:['Plain','Rolling','Mountainous','Steep'], section:'align', hint:'As per IRC:73'},
+  {id:'gradient', label:'Slope / gradient (%)', type:'number', section:'align', hint:'For main road'},
+  {id:'gradientType', label:'Gradient type', type:'select', options:['Ruling','Limiting','Exceptional'], section:'align'},
+  {id:'horizCurve', label:'Presence of horizontal curve', type:'yesno', section:'align'},
+  {id:'curveRadius', label:'Curve radius (m)', type:'number', section:'align', showIf:{f:'horizCurve',eq:'Yes'}},
+  {id:'radiusAdequacy', label:'Radius adequacy', type:'select', options:['Meets IRC minimum','Below IRC minimum'], section:'align', showIf:{f:'horizCurve',eq:'Yes'}},
+  {id:'vertCurve', label:'Presence of vertical curve', type:'yesno', section:'align'},
+  {id:'vertCurveType', label:'Type of vertical curve', type:'select', options:['Summit','Valley'], section:'align', showIf:{f:'vertCurve',eq:'Yes'}},
+
+  {id:'physicalCondition', label:'Physical condition (pavement)', type:'select', options:['Good','Fair','Poor','Very Poor'], section:'pavement', hint:'To understand pavement condition'},
+  {id:'trafficSigns', label:'Traffic signs', type:'select', options:['Present-Standard','Present-Non standard/Damaged','Present-Obscured','Absent'], section:'pavement'},
+  {id:'markingsVisible', label:'Markings clearly visible', type:'yesno', section:'pavement'},
+  {id:'stopMark', label:'Stop mark present', type:'select', options:['Stop line','Give-way line','None'], section:'pavement'},
+  {id:'rightTurnProtected', label:'Right turn protected', type:'yesno', section:'pavement'},
+  {id:'freeLeftTurn', label:'Free left turn present', type:'yesno', section:'pavement'},
+
+  {id:'pedSignal', label:'Pedestrian signal present', type:'yesno', section:'ped'},
+  {id:'pedWarningSign', label:'Pedestrian warning sign present', type:'yesno', section:'ped'},
+  {id:'footPath', label:'Foot path', type:'select', options:['Present-Continuous','Present-Discontinuous','Absent'], section:'ped'},
+  {id:'footpathEncroachment', label:'Footpath encroachment', type:'select', options:['Encroached','Not Encroached','NA'], section:'ped'},
+  {id:'zebraCrossing', label:'Zebra crossing', type:'select', options:['Present-Clear markings','Present-Faded','Absent'], section:'ped'},
+  {id:'otherPedFacility', label:'Any other pedestrian facility', type:'select', options:['Zebra crossing','Refuge island','Foot Over Bridge (FOB)','Subway','Signalized crossing','None'], section:'ped'},
+
+  {id:'landUse', label:'Land use', type:'select', options:['Residential','Commercial','Industrial','Institutional','Agricultural','Mixed','Undeveloped/Open'], section:'landuse'},
+  {id:'adt', label:'ADT (annual daily traffic)', type:'number', section:'landuse'},
+  {id:'pctBlocked', label:'% of major road blocked', type:'number', section:'landuse', hint:'For encroachment'},
+  {id:'encroachType', label:'Encroachment type', type:'select', options:['Vendors','Parking','Construction material','Illegal structures','None'], section:'landuse'},
+  {id:'typeOfSection', label:'Type of section', type:'select', options:['Midblock','Intersection','Curve section','Bridge/Culvert approach','Bus stop','Rotary/Roundabout approach','School zone'], section:'landuse'},
+
+  {id:'typeOfJunction', label:'Type of junction', type:'select', options:['3-legged','4-legged','Y-junction','T-junction','Staggered junction','Roundabout','Multi-leg (5+)','Grade-separated'], section:'junction'},
+  {id:'trafficControl', label:'Traffic control at junction', type:'select', options:['Signalized','Uncontrolled','Police-controlled','Roundabout-controlled'], section:'junction'},
+  {id:'cycleTime', label:'Cycle time (sec)', type:'number', section:'junction'},
+  {id:'signalPhases', label:'No. of signal phases', type:'number', section:'junction'},
+  {id:'allRedTime', label:'All red time present', type:'yesno', section:'junction'},
+  {id:'busStopPresence', label:'Bus stop presence', type:'yesno', section:'junction'},
+  {id:'busStopType', label:'Bus stop type', type:'select', options:['Lay-by','No lay-by'], section:'junction', showIf:{f:'busStopPresence',eq:'Yes'}},
+  {id:'streetLighting', label:'Street lighting', type:'select', options:['Present-Functional','Present-Non-functional','Absent'], section:'junction'}
+];
+
+var state = {
+  step: 0,
+  form: {},
+  editingId: null,
+  entries: [],
+  view: 'form',
+  sheetUrl: 'https://script.google.com/macros/s/AKfycbzyvgya1JxNYyK9k0cf2lb9pruemSFRg4_D3q0FqLUhC5yCa5mQASsvrI5f_7AAxYZx/exec'
+};
+
+function fieldsForSection(key){
+  return FIELDS.filter(function(f){
+    if(f.section !== key) return false;
+    if(f.showIf){
+      return state.form[f.showIf.f] === f.showIf.eq;
+    }
+    return true;
+  });
+}
+
+var STORAGE_AVAILABLE = (typeof window.storage !== 'undefined' && window.storage !== null);
+
+var LOCAL_ENTRIES_KEY = 'rsfs_entries_v1';
+var LOCAL_SETTINGS_KEY = 'rsfs_settings_v1';
+
+function localSaveEntries(){
+  try{ localStorage.setItem(LOCAL_ENTRIES_KEY, JSON.stringify(state.entries)); }catch(e){}
+}
+function localLoadEntries(){
+  try{
+    var raw = localStorage.getItem(LOCAL_ENTRIES_KEY);
+    if(raw){
+      var arr = JSON.parse(raw);
+      arr.forEach(function(obj){
+        if(!state.entries.some(function(e){return e.id===obj.id;})){
+          state.entries.push(obj);
+        }
+      });
+    }
+  }catch(e){}
+}
+function localSaveSheetUrl(url){
+  try{ localStorage.setItem(LOCAL_SETTINGS_KEY, JSON.stringify({sheetUrl:url})); }catch(e){}
+}
+function localLoadSheetUrl(){
+  try{
+    var raw = localStorage.getItem(LOCAL_SETTINGS_KEY);
+    if(raw){
+      var obj = JSON.parse(raw);
+      if(obj && obj.sheetUrl) state.sheetUrl = obj.sheetUrl;
+    }
+  }catch(e){}
+}
+
+function uid(){ return 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2,8); }
+
+function fieldLabel(id){
+  var f = FIELDS.filter(function(x){return x.id===id;})[0];
+  return f ? f.label : id;
+}
+
+// ---------- Storage ----------
+var storageReady = false;
+
+function tryOnline(){
+  return navigator.onLine !== false;
+}
+
+function updateNetBadge(){
+  var b = document.getElementById('netBadge');
+  if(tryOnline()){
+    b.textContent = 'Online';
+    b.className = 'net-badge net-online';
+  } else {
+    b.textContent = 'Offline';
+    b.className = 'net-badge net-offline';
+  }
+}
+window.addEventListener('online', updateNetBadge);
+window.addEventListener('offline', updateNetBadge);
+
+async function loadEntriesFromStorage(){
+  localLoadEntries();
+  if(!STORAGE_AVAILABLE){ renderList(); updateTabCount(); return; }
+  try{
+    var listRes = await window.storage.list('entry:', false);
+    if(listRes && listRes.keys){
+      for(var i=0;i<listRes.keys.length;i++){
+        try{
+          var r = await window.storage.get(listRes.keys[i], false);
+          if(r && r.value){
+            var obj = JSON.parse(r.value);
+            obj.syncStatus = 'synced';
+            if(!state.entries.some(function(e){return e.id===obj.id;})){
+              state.entries.push(obj);
+            }
+          }
+        }catch(e){}
+      }
+    }
+  }catch(e){
+    // offline or storage unavailable - continue with in-memory only
+  }
+  state.entries.sort(function(a,b){ return (b.timestamp||'').localeCompare(a.timestamp||''); });
+  renderList();
+  updateTabCount();
+}
+
+async function persistEntry(entry){
+  if(!STORAGE_AVAILABLE){ entry.syncStatus = 'local-only'; return false; }
+  try{
+    var res = await window.storage.set('entry:' + entry.id, JSON.stringify(entry), false);
+    if(res){
+      entry.syncStatus = 'synced';
+      return true;
+    }
+  }catch(e){}
+  entry.syncStatus = 'pending';
+  return false;
+}
+
+async function deleteEntryFromStorage(id){
+  if(!STORAGE_AVAILABLE) return;
+  try{ await window.storage.delete('entry:' + id, false); }catch(e){}
+}
+
+async function loadSheetUrl(){
+  localLoadSheetUrl();
+  if(!STORAGE_AVAILABLE) return;
+  try{
+    var r = await window.storage.get('settings:sheetUrl', false);
+    if(r && r.value){ state.sheetUrl = r.value; }
+  }catch(e){}
+}
+
+async function saveSheetUrl(url){
+  state.sheetUrl = url;
+  localSaveSheetUrl(url);
+  if(!STORAGE_AVAILABLE) return;
+  try{ await window.storage.set('settings:sheetUrl', url, false); }catch(e){}
+}
+
+var SHEET_COLS = ['id','timestamp','segmentId','spotType','lat','lng','surveyor','notes'];
+FIELDS.forEach(function(f){
+  if(['segmentId','spotType','surveyor','notes'].indexOf(f.id)===-1 && f.type!=='gps'){
+    SHEET_COLS.push(f.id);
+  }
+});
+
+async function pushEntryToSheet(entry){
+  if(!state.sheetUrl){ return; }
+  var payload = {};
+  SHEET_COLS.forEach(function(c){ payload[c] = entry[c] !== undefined ? entry[c] : ''; });
+  try{
+    await fetch(state.sheetUrl, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: {'Content-Type': 'text/plain;charset=utf-8'},
+      body: JSON.stringify(payload)
+    });
+    entry.sheetStatus = 'sent';
+  }catch(e){
+    entry.sheetStatus = 'pending';
+  }
+}
+
+async function syncSheetPending(){
+  if(!state.sheetUrl){ showToast('Link a Google Sheet first (⚙ icon)'); return; }
+  var pending = state.entries.filter(function(e){return e.sheetStatus!=='sent';});
+  if(pending.length===0){ showToast('All entries already sent to sheet'); return; }
+  showToast('Sending ' + pending.length + ' entr' + (pending.length===1?'y':'ies') + ' to sheet...');
+  for(var i=0;i<pending.length;i++){
+    await pushEntryToSheet(pending[i]);
+    await persistEntry(pending[i]);
+  }
+  renderList();
+  showToast('Sheet sync attempted for ' + pending.length + ' entries');
+}
+
+async function syncPending(){
+  var pending = state.entries.filter(function(e){return e.syncStatus==='pending';});
+  if(pending.length===0){ showToast('Nothing to sync'); return; }
+  showToast('Syncing ' + pending.length + ' entr' + (pending.length===1?'y':'ies') + '...');
+  var ok = 0;
+  for(var i=0;i<pending.length;i++){
+    var success = await persistEntry(pending[i]);
+    if(success) ok++;
+  }
+  renderList();
+  showToast(ok + ' of ' + pending.length + ' synced');
+}
+
+// ---------- Toast ----------
+var toastTimer = null;
+function showToast(msg){
+  var existing = document.querySelector('.toast');
+  if(existing) existing.remove();
+  var t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.remove(); }, 2600);
+}
+
+// ---------- GPS ----------
+function captureGps(){
+  var statusEl = document.getElementById('gpsStatus');
+  if(!navigator.geolocation){
+    if(statusEl){ statusEl.textContent = 'GPS not supported on this device'; statusEl.className='gps-status err'; }
+    return;
+  }
+  if(statusEl){ statusEl.textContent = 'Locating...'; statusEl.className = 'gps-status'; }
+  navigator.geolocation.getCurrentPosition(function(pos){
+    state.form.lat = pos.coords.latitude.toFixed(6);
+    state.form.lng = pos.coords.longitude.toFixed(6);
+    renderStep();
+  }, function(err){
+    if(statusEl){ statusEl.textContent = 'Could not get location (' + err.message + '). Enter manually below.'; statusEl.className='gps-status err'; }
+  }, {enableHighAccuracy:true, timeout:12000, maximumAge:0});
+}
+
+// ---------- Rendering: form ----------
+function renderHeader(){
+  document.getElementById('headerSub').textContent = state.editingId ? 'Editing entry' : 'New entry';
+  var lane = document.getElementById('laneProgress');
+  lane.innerHTML = '';
+  SECTIONS.forEach(function(s, i){
+    var d = document.createElement('div');
+    d.className = 'dash' + (i < state.step ? ' done' : '') + (i === state.step ? ' current' : '');
+    lane.appendChild(d);
+  });
+  document.getElementById('stepLabel').textContent = 'Step ' + (state.step+1) + ' of ' + SECTIONS.length + ' — ' + SECTIONS[state.step].title;
+  updateNetBadge();
+}
+
+function inputHtml(f){
+  var val = state.form[f.id];
+  if(f.type === 'select'){
+    var opts = '<option value="">Select...</option>';
+    f.options.forEach(function(o){
+      var sel = (String(val)===String(o)) ? 'selected' : '';
+      opts += '<option value="'+o+'" '+sel+'>'+o+'</option>';
+    });
+    return '<select data-id="'+f.id+'">'+opts+'</select>';
+  }
+  if(f.type === 'number'){
+    return '<input type="number" inputmode="decimal" data-id="'+f.id+'" value="'+(val!==undefined?val:'')+'" placeholder="Enter value">';
+  }
+  if(f.type === 'text'){
+    return '<input type="text" data-id="'+f.id+'" value="'+(val!==undefined?val:'')+'" placeholder="Enter name">';
+  }
+  if(f.type === 'textarea'){
+    return '<textarea data-id="'+f.id+'" placeholder="Any additional observations">'+(val!==undefined?val:'')+'</textarea>';
+  }
+  if(f.type === 'yesno'){
+    return '<div class="yn" data-id="'+f.id+'">'+
+      '<button type="button" data-v="Yes" class="'+(val==='Yes'?'sel-yes':'')+'">Yes</button>'+
+      '<button type="button" data-v="No" class="'+(val==='No'?'sel-no':'')+'">No</button>'+
+      '</div>';
+  }
+  if(f.type === 'spottype'){
+    return '<div class="spot-toggle" data-id="'+f.id+'">'+
+      '<button type="button" data-v="Black Spot" class="'+(val==='Black Spot'?'sel-black':'')+'">Black spot</button>'+
+      '<button type="button" data-v="Non-Black Spot" class="'+(val==='Non-Black Spot'?'sel-nonblack':'')+'">Non-black spot</button>'+
+      '</div>';
+  }
+  if(f.type === 'gps'){
+    var lat = state.form.lat || '';
+    var lng = state.form.lng || '';
+    return '<div class="gps-row">'+
+      '<div class="field"><label style="font-size:11px;color:var(--text-mute);">Latitude</label><input type="text" inputmode="decimal" data-id="lat" value="'+lat+'" placeholder="e.g. 28.613900"></div>'+
+      '<div class="field"><label style="font-size:11px;color:var(--text-mute);">Longitude</label><input type="text" inputmode="decimal" data-id="lng" value="'+lng+'" placeholder="e.g. 77.209000"></div>'+
+      '<button type="button" class="gps-btn" id="gpsCaptureBtn">Capture</button>'+
+      '</div><div class="gps-status" id="gpsStatus"></div>';
+  }
+  return '';
+}
+
+function renderStep(){
+  var section = SECTIONS[state.step];
+  var main = document.getElementById('main');
+
+  if(section.key === 'review'){
+    renderReview();
+    renderFooter();
+    return;
+  }
+
+  var flds = fieldsForSection(section.key);
+  var html = '<div class="card"><div class="section-title">'+section.title+'</div>';
+  flds.forEach(function(f){
+    html += '<div class="field">';
+    if(f.type !== 'gps'){
+      html += '<label>'+f.label+'</label>';
+    } else {
+      html += '<label>'+f.label+'</label>';
+    }
+    html += inputHtml(f);
+    if(f.hint) html += '<div class="hint">'+f.hint+'</div>';
+    html += '</div>';
+  });
+  if(flds.length===0){
+    html += '<div class="hint">No fields in this section.</div>';
+  }
+  html += '</div>';
+  main.innerHTML = html;
+
+  main.querySelectorAll('select, input[type=text], input[type=number], textarea').forEach(function(el){
+    el.addEventListener('input', function(){
+      state.form[el.getAttribute('data-id')] = el.value;
+    });
+    el.addEventListener('change', function(){
+      state.form[el.getAttribute('data-id')] = el.value;
+      renderStep();
+    });
+  });
+  main.querySelectorAll('.yn, .spot-toggle').forEach(function(group){
+    group.querySelectorAll('button').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        state.form[group.getAttribute('data-id')] = btn.getAttribute('data-v');
+        renderStep();
+      });
+    });
+  });
+  var gpsBtn = document.getElementById('gpsCaptureBtn');
+  if(gpsBtn) gpsBtn.addEventListener('click', captureGps);
+
+  renderHeader();
+  renderFooter();
+}
+
+function renderReview(){
+  var main = document.getElementById('main');
+  var html = '<div class="card"><div class="section-title">Review before saving</div>';
+  html += reviewRow('Road segment ID', state.form.segmentId);
+  html += reviewRow('Spot type', state.form.spotType);
+  html += reviewRow('GPS', (state.form.lat && state.form.lng) ? (state.form.lat + ', ' + state.form.lng) : 'Not captured');
+  html += '</div>';
+
+  SECTIONS.forEach(function(s){
+    if(s.key==='site' || s.key==='review') return;
+    var flds = fieldsForSection(s.key);
+    if(flds.length===0) return;
+    var body = '';
+    flds.forEach(function(f){
+      var v = state.form[f.id];
+      if(v===undefined || v==='') return;
+      body += reviewRow(f.label, v);
+    });
+    if(body){
+      html += '<div class="card"><div class="section-title">'+s.title+'</div>'+body+'</div>';
+    }
+  });
+
+  if(state.form.surveyor) html += '<div class="card">'+reviewRow('Surveyor', state.form.surveyor)+(state.form.notes?reviewRow('Notes', state.form.notes):'')+'</div>';
+
+  main.innerHTML = html;
+  renderHeader();
+}
+
+function reviewRow(k,v){
+  return '<div class="review-row"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>';
+}
+
+function renderFooter(){
+  var footer = document.getElementById('footer');
+  var isReview = SECTIONS[state.step].key === 'review';
+  var html = '';
+  if(state.step > 0){
+    html += '<button class="btn-back" id="btnBack">Back</button>';
+  }
+  if(isReview){
+    html += '<button class="btn-save" id="btnSave">Save entry</button>';
+  } else {
+    html += '<button class="btn-next" id="btnNext">Next</button>';
+  }
+  footer.innerHTML = html;
+  var back = document.getElementById('btnBack');
+  if(back) back.addEventListener('click', function(){ state.step--; renderStep(); });
+  var next = document.getElementById('btnNext');
+  if(next) next.addEventListener('click', function(){
+    if(state.step===0){
+      if(!state.form.segmentId){ showToast('Select a road segment ID'); return; }
+      if(!state.form.spotType){ showToast('Select black spot or non-black spot'); return; }
+    }
+    state.step++;
+    renderStep();
+  });
+  var save = document.getElementById('btnSave');
+  if(save) save.addEventListener('click', saveCurrentEntry);
+}
+
+async function saveCurrentEntry(){
+  var entry;
+  if(state.editingId){
+    entry = state.entries.filter(function(e){return e.id===state.editingId;})[0];
+    Object.assign(entry, state.form);
+    entry.timestamp = entry.timestamp || new Date().toISOString();
+    entry.updatedAt = new Date().toISOString();
+  } else {
+    entry = Object.assign({id: uid(), timestamp: new Date().toISOString()}, state.form);
+    entry.syncStatus = 'pending';
+    state.entries.unshift(entry);
+  }
+  showToast('Saving...');
+  await persistEntry(entry);
+  if(state.sheetUrl){ await pushEntryToSheet(entry); await persistEntry(entry); }
+  var msg;
+  if(state.sheetUrl && entry.sheetStatus==='sent'){ msg = 'Saved and sent to sheet'; }
+  else if(state.sheetUrl){ msg = 'Saved on device (will send to sheet when online)'; }
+  else if(STORAGE_AVAILABLE && entry.syncStatus==='synced'){ msg = 'Saved and synced'; }
+  else { msg = 'Saved on this device — export CSV or link a sheet to back it up'; }
+  showToast(msg);
+  resetForm();
+  switchTab('list');
+}
+
+function resetForm(){
+  state.form = {};
+  state.step = 0;
+  state.editingId = null;
+}
+
+// ---------- Entry list ----------
+function updateTabCount(){
+  document.getElementById('tabCount').textContent = state.entries.length;
+}
+
+function renderList(){
+  var main = document.getElementById('main');
+  updateTabCount();
+  localSaveEntries();
+  if(state.entries.length === 0){
+    main.innerHTML = '<div class="empty"><div class="big">📋</div>Start your first survey.<br>No locations recorded yet.</div>';
+    document.getElementById('footer').innerHTML = '';
+    return;
+  }
+  var pendingCount = state.entries.filter(function(e){return e.syncStatus==='pending';}).length;
+  var sheetPending = state.entries.filter(function(e){return e.sheetStatus!=='sent';}).length;
+  var html = '<div class="toolbar-row">'+
+      '<button id="btnExportCsv">Export CSV</button>'+
+      (STORAGE_AVAILABLE ? ('<button id="btnSyncNow" '+(pendingCount===0?'disabled':'')+'>Sync ('+pendingCount+' pending)</button>') : '')+
+    '</div>'+
+    (state.sheetUrl ? ('<div class="toolbar-row"><button id="btnSheetSync" class="primary">Send to Sheet ('+sheetPending+' pending)</button></div>') : '');
+  html += '<div class="card">';
+  state.entries.forEach(function(e, idx){
+    html += '<div class="entry-item">'+
+      '<div class="entry-main">'+
+        '<div class="entry-id">'+
+          '<span class="tag '+(e.spotType==='Black Spot'?'tag-black':'tag-nonblack')+'">'+(e.spotType||'-')+'</span>'+
+          'Segment '+e.segmentId+
+        '</div>'+
+        '<div class="entry-meta">'+
+          (STORAGE_AVAILABLE ? ('<span class="tag '+(e.syncStatus==='synced'?'tag-synced':'tag-pending')+'">'+(e.syncStatus==='synced'?'Synced':'Pending sync')+'</span>') : '')+
+          (state.sheetUrl ? ('<span class="tag '+(e.sheetStatus==='sent'?'tag-synced':'tag-pending')+'">'+(e.sheetStatus==='sent'?'Sheet ✓':'Sheet pending')+'</span>') : '')+
+          (e.lat?('GPS '+e.lat+', '+e.lng+' · '):'')+
+          new Date(e.timestamp).toLocaleString()+
+        '</div>'+
+      '</div>'+
+      '<div class="entry-actions">'+
+        '<button data-idx="'+idx+'" class="edit-btn">Edit</button>'+
+        '<button data-idx="'+idx+'" class="danger-txt del-btn">Delete</button>'+
+      '</div>'+
+    '</div>';
+  });
+  html += '</div>';
+  main.innerHTML = html;
+  document.getElementById('footer').innerHTML = '';
+
+  document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+  var syncBtn = document.getElementById('btnSyncNow');
+  if(syncBtn) syncBtn.addEventListener('click', syncPending);
+  var sheetBtn = document.getElementById('btnSheetSync');
+  if(sheetBtn) sheetBtn.addEventListener('click', syncSheetPending);
+
+  main.querySelectorAll('.edit-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var e = state.entries[parseInt(btn.getAttribute('data-idx'))];
+      state.form = Object.assign({}, e);
+      state.editingId = e.id;
+      state.step = 0;
+      switchTab('form');
+    });
+  });
+  main.querySelectorAll('.del-btn').forEach(function(btn){
+    btn.addEventListener('click', async function(){
+      var idx = parseInt(btn.getAttribute('data-idx'));
+      var e = state.entries[idx];
+      if(!confirm('Delete this entry for segment ' + e.segmentId + '?')) return;
+      state.entries.splice(idx,1);
+      await deleteEntryFromStorage(e.id);
+      renderList();
+      showToast('Entry deleted');
+    });
+  });
+}
+
+function csvEscape(v){
+  if(v===undefined || v===null) return '';
+  var s = String(v);
+  if(s.indexOf(',')>-1 || s.indexOf('"')>-1 || s.indexOf('\n')>-1){
+    return '"' + s.replace(/"/g,'""') + '"';
+  }
+  return s;
+}
+
+function exportCsv(){
+  var cols = ['id','timestamp','segmentId','spotType','lat','lng','surveyor','notes'];
+  FIELDS.forEach(function(f){
+    if(['segmentId','spotType','surveyor','notes'].indexOf(f.id)===-1 && f.type!=='gps'){
+      cols.push(f.id);
+    }
+  });
+  var header = cols.map(function(c){ return csvEscape(fieldLabel(c) || c); }).join(',');
+  var rows = state.entries.map(function(e){
+    return cols.map(function(c){ return csvEscape(e[c]); }).join(',');
+  });
+  var csv = header + '\n' + rows.join('\n');
+  var blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'road_survey_data_' + new Date().toISOString().slice(0,10) + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('CSV downloaded — keep this as your backup');
+}
+
+// ---------- Tabs ----------
+function switchTab(view){
+  state.view = view;
+  document.getElementById('tabForm').className = view==='form' ? 'active' : '';
+  document.getElementById('tabList').className = view==='list' ? 'active' : '';
+  if(view==='form'){
+    renderStep();
+  } else {
+    document.getElementById('headerSub').textContent = 'Saved entries';
+    document.getElementById('laneProgress').innerHTML = '';
+    document.getElementById('stepLabel').textContent = state.entries.length + ' location(s) recorded on this device';
+    renderList();
+  }
+}
+
+document.getElementById('tabForm').addEventListener('click', function(){ switchTab('form'); });
+document.getElementById('tabList').addEventListener('click', function(){ switchTab('list'); });
+
+document.getElementById('btnSettings').addEventListener('click', function(){
+  document.getElementById('sheetUrlInput').value = state.sheetUrl || '';
+  document.getElementById('settingsOverlay').classList.remove('hidden');
+});
+document.getElementById('btnSettingsCancel').addEventListener('click', function(){
+  document.getElementById('settingsOverlay').classList.add('hidden');
+});
+document.getElementById('btnSettingsSave').addEventListener('click', async function(){
+  var url = document.getElementById('sheetUrlInput').value.trim();
+  await saveSheetUrl(url);
+  document.getElementById('settingsOverlay').classList.add('hidden');
+  showToast(url ? 'Google Sheet linked' : 'Google Sheet link removed');
+  if(state.view === 'list') renderList();
+});
+
+// ---------- Init ----------
+updateNetBadge();
+renderStep();
+loadEntriesFromStorage();
+loadSheetUrl();
+
+if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('./sw.js').catch(function(){});
+  });
+}
+
+})();
+</script>
+</body>
+</html>
